@@ -5,7 +5,7 @@ title RipeCheck launcher
 set "ENV_NAME=ripecheck"
 
 rem If Anaconda is installed in an unusual folder, remove "rem" from the next line and fix the path.
-set "RW_CONDA=D:\tools\anaconda"
+rem set "RW_CONDA=D:\tools\anaconda"
 
 rem ---- 1. Find Anaconda or Miniconda ----
 if not defined RW_CONDA (

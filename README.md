@@ -33,7 +33,7 @@ browser. To stop it, press Ctrl+C.
 2. **Views of a bunch.** Add two or three photos of the same bunch. Their features are averaged before grading.
 3. **Block planner.** Save a bunch to a block (A1, B2...). Blocks are ordered by a simple illustrative rule. Saved in
    the browser only; download a CSV.
-4. **Test a set.** Upload many photos. File names starting `unripe_`, `ripe_` or `overripe_` are scored.
+4. **Test a set.** Upload many photos. File names containing `unripe`, `ripe` or `overripe` (including the bundled `data/demo_easy/` samples via **Use the sample photos**) are scored.
 
 ## How the grade is made
 
@@ -64,55 +64,27 @@ Two design choices to know about:
 - **Colour is measured before CLAHE by default.** CLAHE equalises each tile, so it changes absolute brightness,
   which the dark rule relies on. Tick *Measure colour after the contrast boost* to compare.
 - **Gray-world white balance is off by default.** It assumes the scene averages to grey, which an orange bunch
-  filling the frame breaks. Test it in your ablation before turning it on.
+  filling the frame breaks.
 
-## Using your own data (this is what makes the results meaningful)
+## Evaluation
 
-The bundled photos are from the outdoor FFB dataset. The web app uses the rules in `thresholds.json`.
-To reproduce the report's offline decision-tree evaluation, run
-`python evaluate_shallow_tree.py --hsv-fallback` from this directory.
+The bundled outdoor photos are split into `data/train/`, `data/test/`, and `data/demo_easy/` (each arranged into `unripe/`, `ripe/`, and `overripe/` folders, with `labels.csv` grouping photos by bunch).
 
-1. Get real photos. Your own, or a public dataset. One candidate is Omar et al. (2024), *Outdoor oil palm fruit
-   ripeness dataset*, Data in Brief, https://doi.org/10.1016/j.dib.2024.110667 (images also on Zenodo, about 1.2 GB).
-   **Check the licence on the dataset page and cite it.** Do not commit the whole dataset to GitHub.
-2. Arrange folders, one per class (names must match). Keep the classes you are scoring: `unripe`, `ripe`, `overripe`.
-
-```
-data/train/unripe/*.jpg   data/train/ripe/*.jpg   data/train/overripe/*.jpg
-data/test/unripe/*.jpg    data/test/ripe/*.jpg    data/test/overripe/*.jpg
-```
-
-3. **Split by bunch, not by photo.** If one bunch has several photos, all of them go to train or all to test.
-   Otherwise the same bunch appears on both sides and the scores are inflated. Tell the scripts which photos share
-   a bunch with `data/train/labels.csv` and `data/test/labels.csv`:
-
-```
-file,label,bunch
-ripe/img_001.jpg,ripe,tree12_bunch3
-ripe/img_002.jpg,ripe,tree12_bunch3
-```
-
-4. Calibrate on the **train** folder only (writes `thresholds.json`):
-
-```bash
-python calibrate.py data/train
-```
-
-   It grid-searches the thresholds for the best macro F1 and reports grouped cross-validation (whole bunches held out).
-5. Freeze the thresholds. Evaluate **once** on the test folder:
-
-```bash
-python evaluate.py data/test
-python evaluate.py data/test --fuse-views                    # one grade per bunch
-python evaluate.py data/test --ablation --train data/train   # what each technique contributes
-python evaluate.py data/test --tree data/train               # optional: compare with a small decision tree (needs scikit-learn)
-```
-
-   Reports per-class precision, recall and F1, accuracy, a confusion matrix, and **coverage**. Uncertain and
-   not-gradable photos count as misses, so abstaining never improves the headline numbers. A margin sweep shows
-   accuracy against coverage. Results go to `results/`.
-
-Do not tune on the test folder. If you change something after seeing test results, say so in the report.
+- **Reproduce the report's offline decision-tree evaluation (with HSV fallback):**
+  ```bash
+  python evaluate_shallow_tree.py --hsv-fallback
+  ```
+- **Calibrate grading thresholds on the training split (writes `thresholds.json`):**
+  ```bash
+  python calibrate.py data/train
+  ```
+- **Evaluate the rule-based pipeline on the test split (writes `results/`):**
+  ```bash
+  python evaluate.py data/test
+  python evaluate.py data/test --fuse-views                    # one grade per bunch
+  python evaluate.py data/test --ablation --train data/train   # per-technique ablation
+  python evaluate.py data/test --tree data/train               # depth-3 decision tree (needs scikit-learn)
+  ```
 
 ## Files
 
@@ -128,16 +100,10 @@ Do not tune on the test folder. If you change something after seeing test result
 | `data/demo_easy/`, `data/train/`, `data/test/` | Outdoor demo, training, and test photos |
 | `start_windows.bat`, `start_mac_linux.command` | One-click launchers |
 
-## Hosting (optional)
-
-The app is a standard Flask app (`app:app`). It can run on any Python host, for example with
-`pip install gunicorn` then `gunicorn app:app`. Free hosts have limits, so also keep the run instructions above in
-your report. Set `HOST=0.0.0.0` only if you deliberately want it reachable from other machines.
-
 ## Known limits
 
 - Light, shadow and the phone camera change colour. Thresholds are calibrated for one set of conditions.
-- Ripe versus overripe is hard from colour alone. Expect middling accuracy and report what you measure.
+- Ripe versus overripe is hard to separate from colour alone.
 - GrabCut can include background that looks like fruit, and the k-means mode is experimental.
 - One photo shows one side of the bunch. Use several views.
 - It grades colour and texture only. It does not count loose fruit on the ground.
