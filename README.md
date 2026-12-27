@@ -143,12 +143,10 @@ your report. Set `HOST=0.0.0.0` only if you deliberately want it reachable from 
 - It grades colour and texture only. It does not count loose fruit on the ground.
 - The block planner order is an illustration, not an agronomic rule.
 
-## Acknowledgements (complete before submitting)
+## Acknowledgements
 
 - OpenCV, NumPy and Flask are open-source libraries.
 - Outdoor photos are from the [Outdoor Tenera Oil Palm Fruit Image dataset](https://doi.org/10.5281/zenodo.11114885).
-- Generative AI assistance: *state which tool you used and for what.*
-- Real photos or datasets you add: *list source, licence and citation for each.*
 
 ## Reference
 

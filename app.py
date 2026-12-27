@@ -23,7 +23,7 @@ from cv_pipeline import (CLASSES, Params, Thresholds, analyse, fuse_views, load_
 from metrics import summarise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SAMPLE_DIR = os.path.join(HERE, "sample_images")
+SAMPLE_DIR = os.path.join(HERE, "data", "demo_easy")
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
 
 app = Flask(__name__)
@@ -79,6 +79,29 @@ def parse_thresholds(text):
     return Thresholds(**base)
 
 
+def _sample_map() -> dict[str, str]:
+    out = {}
+    if not os.path.isdir(SAMPLE_DIR):
+        return out
+    for f in sorted(os.listdir(SAMPLE_DIR)):
+        if f.lower().endswith(IMAGE_EXT) and os.path.isfile(os.path.join(SAMPLE_DIR, f)):
+            out[f] = f
+    for cls in CLASSES:
+        sub = os.path.join(SAMPLE_DIR, cls)
+        if not os.path.isdir(sub):
+            continue
+        for f in sorted(os.listdir(sub)):
+            if f.lower().endswith(IMAGE_EXT) and os.path.isfile(os.path.join(sub, f)):
+                out[f] = f"{cls}/{f}"
+    return out
+
+
+def _infer_label(filename: str) -> str | None:
+    stem = os.path.splitext(os.path.basename(filename))[0].lower()
+    # Check overripe/unripe before ripe because both contain "ripe".
+    return next((c for c in ("overripe", "unripe", "ripe") if c in stem), None)
+
+
 # ---------------------------------------------------------------- pages and files
 @app.get("/")
 def index():
@@ -87,15 +110,15 @@ def index():
 
 @app.get("/samples/<path:name>")
 def sample_file(name):
-    if not name.lower().endswith(IMAGE_EXT):
+    rel = _sample_map().get(name)
+    if not rel or not rel.lower().endswith(IMAGE_EXT):
         abort(404)
-    return send_from_directory(SAMPLE_DIR, name)
+    return send_from_directory(SAMPLE_DIR, rel)
 
 
 @app.get("/api/samples")
 def samples():
-    names = sorted(f for f in os.listdir(SAMPLE_DIR) if f.lower().endswith(IMAGE_EXT)) if os.path.isdir(SAMPLE_DIR) else []
-    return jsonify(names)
+    return jsonify(list(_sample_map().keys()))
 
 
 @app.get("/api/config")
@@ -150,8 +173,7 @@ def api_batch():
     rows = []
     for f in files[:200]:
         name = os.path.basename(f.filename or "photo")
-        low = name.lower()
-        label = next((c for c in CLASSES if low.startswith(c + "_") or low.startswith(c + "-")), None)
+        label = _infer_label(name)
         img = decode(f)
         if img is None:
             rows.append({"file": name, "label": label, "result": "not gradable", "margin": None, "note": "unreadable"})
