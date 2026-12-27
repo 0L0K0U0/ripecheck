@@ -95,7 +95,6 @@ The bundled outdoor photos are split into `data/train/`, `data/test/`, and `data
 | `templates/index.html`, `static/style.css`, `static/app.js` | The front end |
 | `calibrate.py`, `evaluate.py`, `dataset.py`, `metrics.py` | Calibration and evaluation |
 | `evaluate_shallow_tree.py` | Offline decision-tree evaluation |
-| `evaluate_demo_boxes.py` | Whole-image and manual-box comparison |
 | `thresholds.json` | Current grading thresholds |
 | `data/demo_easy/`, `data/train/`, `data/test/` | Outdoor demo, training, and test photos |
 | `start_windows.bat`, `start_mac_linux.command` | One-click launchers |
